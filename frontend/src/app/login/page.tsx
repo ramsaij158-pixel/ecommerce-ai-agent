@@ -7,8 +7,8 @@ import { useAuth } from '@/context/AuthContext'
 export default function LoginPage() {
   const router = useRouter()
   const { login, isLoading, isAuthenticated } = useAuth()
-  const [email, setEmail] = useState('admin@example.com')
-  const [password, setPassword] = useState('admin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
 
@@ -91,8 +91,7 @@ export default function LoginPage() {
               />
             </div>
 
-            {/* Remember Me & Forgot Password */}
-            <div className="flex justify-between items-center">
+            <div className="flex items-center">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -102,9 +101,6 @@ export default function LoginPage() {
                 />
                 <span className="text-sm text-slate-600">Remember me</span>
               </label>
-              <a href="#" className="text-sm text-primary-500 hover:text-primary-600 font-medium">
-                Forgot password?
-              </a>
             </div>
 
             {/* Submit Button */}

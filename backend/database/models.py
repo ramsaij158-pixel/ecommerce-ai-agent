@@ -1,10 +1,34 @@
 """SQLAlchemy Models"""
-from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, Float, DateTime, Text, ForeignKey
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
 Base = declarative_base()
+
+
+class AdminUser(Base):
+    """Persistent administrator shared by the API and Streamlit dashboards."""
+
+    __tablename__ = "admin_users"
+
+    id = Column(Integer, primary_key=True)
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    password_hash = Column(Text, nullable=False)
+    is_active = Column(Boolean, nullable=False, default=True)
+    token_version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class DataMigration(Base):
+    """Records completed one-time data imports so retries are safe."""
+
+    __tablename__ = "data_migrations"
+
+    key = Column(String(100), primary_key=True)
+    source_fingerprint = Column(String(64), nullable=False)
+    completed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 class Product(Base):
     __tablename__ = "products"

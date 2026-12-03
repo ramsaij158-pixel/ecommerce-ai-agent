@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  outputFileTracingRoot: __dirname,
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },

@@ -20,6 +20,7 @@ import {
   CustomerAnalytics,
   ForecastAnalytics,
   AIPerformance,
+  AssistantResponse,
 } from '@/types'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'
@@ -61,6 +62,15 @@ class ApiClient {
     this.client.defaults.headers.common['Authorization'] = `Bearer ${token}`
   }
 
+  restoreSession(): string | null {
+    const token = localStorage.getItem('access_token')
+    this.token = token
+    if (token) {
+      this.setAuthHeader(token)
+    }
+    return token
+  }
+
   // ============================================================================
   // Auth Endpoints
   // ============================================================================
@@ -81,6 +91,21 @@ class ApiClient {
     this.token = null
     localStorage.removeItem('access_token')
     delete this.client.defaults.headers.common['Authorization']
+  }
+
+  async getCurrentUser(): Promise<{ email: string }> {
+    const response = await this.client.get<{ email: string }>('/api/auth/me')
+    return response.data
+  }
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const response = await this.client.post<LoginResponse>('/api/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    })
+    this.token = response.data.access_token
+    this.setAuthHeader(response.data.access_token)
+    localStorage.setItem('access_token', response.data.access_token)
   }
 
   // ============================================================================
@@ -358,6 +383,11 @@ class ApiClient {
 
   async getAIPerformance(): Promise<AIPerformance> {
     const response = await this.client.get<AIPerformance>('/api/ai/performance')
+    return response.data
+  }
+
+  async askAssistant(question: string): Promise<AssistantResponse> {
+    const response = await this.client.post<AssistantResponse>('/api/ai/assistant', { question })
     return response.data
   }
 }

@@ -10,6 +10,8 @@ import {
   Warehouse,
   BarChart3,
   Lightbulb,
+  Bot,
+  FileBarChart,
   Settings,
   LogOut,
 } from 'lucide-react'
@@ -23,6 +25,8 @@ const NAV_ITEMS = [
   { href: '/dashboard/inventory', label: 'Inventory', icon: Warehouse },
   { href: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/dashboard/recommendations', label: 'Recommendations', icon: Lightbulb },
+  { href: '/dashboard/assistant', label: 'AI Assistant', icon: Bot },
+  { href: '/dashboard/reports', label: 'Reports', icon: FileBarChart },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
 

@@ -61,7 +61,7 @@ async def update_inventory(inventory_id: int, payload: InventoryUpdate, db: Sess
     return _serialize(inv)
 
 
-@router.post("/transfer")
+@router.post("/{inventory_id}/transfer")
 async def transfer_inventory(inventory_id: int, payload: TransferRequest, db: Session = Depends(get_db)):
     inv = InventoryService.transfer(db, inventory_id, payload.quantity, payload.destination_location)
     if not inv:
@@ -69,7 +69,7 @@ async def transfer_inventory(inventory_id: int, payload: TransferRequest, db: Se
     return _serialize(inv)
 
 
-@router.post("/reorder")
+@router.post("/{inventory_id}/reorder")
 async def reorder_inventory(inventory_id: int, db: Session = Depends(get_db)):
     inv = InventoryService.reorder(db, inventory_id)
     if not inv:

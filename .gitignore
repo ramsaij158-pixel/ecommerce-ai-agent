@@ -2,11 +2,16 @@
 .env
 .env.local
 .env.*.local
+.env.cloud
+.admin-login
+.neon/
+.streamlit/secrets.toml
 
 # Python
 __pycache__/
 *.pyc
 .venv/
+.venv*/
 venv/
 *.egg-info/
 
@@ -19,6 +24,7 @@ build/
 
 # Data
 chromadb_data/
+*.db
 
 # Logs
 *.log

@@ -20,15 +20,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Check if user is already logged in on mount
   useEffect(() => {
-    const token = localStorage.getItem('access_token')
-    if (token) {
-      // Token exists, user is authenticated
-      // Extract email from token or set a default user
-      setUser({ email: localStorage.getItem('user_email') || 'admin@company.com' })
+    let active = true
+
+    const restoreSession = async () => {
+      const token = apiClient.restoreSession()
+      if (!token) {
+        if (active) setIsLoading(false)
+        return
+      }
+
+      try {
+        const currentUser = await apiClient.getCurrentUser()
+        if (active) {
+          setUser(currentUser)
+          localStorage.setItem('user_email', currentUser.email)
+        }
+      } catch {
+        apiClient.logout()
+        localStorage.removeItem('user_email')
+        if (active) setUser(null)
+      } finally {
+        if (active) setIsLoading(false)
+      }
     }
-    setIsLoading(false)
+
+    restoreSession()
+    return () => {
+      active = false
+    }
   }, [])
 
   const login = async (email: string, password: string) => {

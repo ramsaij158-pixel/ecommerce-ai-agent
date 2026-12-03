@@ -161,6 +161,11 @@ export interface AIPerformance {
   pending: number
 }
 
+export interface AssistantResponse {
+  answer: string
+  source: 'groq' | 'local'
+}
+
 export interface LowStockProduct extends Product {
   current_stock: number
   reorder_point: number

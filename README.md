@@ -7,6 +7,48 @@ actionable recommendations — with full reasoning shown and a human-in-the-loop
 approval workflow — alongside a full operations dashboard for managing
 products, customers, orders, and inventory.
 
+## Fastest Demo: Streamlit
+
+The Streamlit entry point reuses the existing backend models, services, admin
+authentication, AI workflow, and sample-data loader. It uses an isolated local
+SQLite database by default and does not modify an existing PostgreSQL database.
+
+```bash
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+streamlit run streamlit_app.py
+```
+
+Open `http://localhost:8501` and use the existing local admin credentials. The
+bootstrap password is stored in the gitignored `.admin-login` file until you
+replace it with your own permanent database credential.
+
+For complete Vercel, Render, Streamlit Community Cloud, and Neon instructions,
+see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+
+## Run the complete local demo
+
+Use three terminals from the repository root. Both frontends share the same
+isolated SQLite demo database; an existing PostgreSQL database is not changed.
+
+```bash
+# Terminal 1 — FastAPI backend
+source .venv/bin/activate
+DATABASE_URL=sqlite:///./streamlit_demo.db python -m uvicorn backend.app:app --host 127.0.0.1 --port 8001
+
+# Terminal 2 — Next.js frontend
+cd frontend
+npm run dev
+
+# Terminal 3 — Streamlit frontend
+source .venv/bin/activate
+streamlit run streamlit_app.py --server.address=127.0.0.1 --server.port=8501
+```
+
+Open `http://localhost:3000` for Next.js or `http://localhost:8501` for
+Streamlit. Both dashboards authenticate against the same persistent
+`admin_users` database table.
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Features
@@ -72,8 +114,10 @@ Recharts · Axios
 
 - Python 3.12+
 - Node.js 18+ and npm
-- A PostgreSQL database (e.g. a free [Neon](https://console.neon.tech) instance)
-- A [Groq API key](https://console.groq.com) for the LLM agents
+- PostgreSQL/Neon is optional; the app uses a local SQLite database when
+  `DATABASE_URL` is unset
+- A [Groq API key](https://console.groq.com) is optional; agents use a
+  rule-based fallback when it is unavailable
 
 ## Setup
 
@@ -86,7 +130,7 @@ python -m venv .venv
 
 pip install -r backend/requirements.txt
 
-cp .env.example backend/.env    # then fill in DATABASE_URL, GROQ_API_KEY, etc.
+cp .env.example backend/.env    # optionally fill in DATABASE_URL, GROQ_API_KEY, etc.
 ```
 
 Run it:
@@ -117,14 +161,31 @@ Run it:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and log in with the
-`ADMIN_EMAIL` / `ADMIN_PASSWORD` configured in `backend/.env`.
+Open [http://localhost:3000](http://localhost:3000) and log in with the admin
+email and the generated password stored in the gitignored `.admin-login` file.
+
+To securely configure your permanent single-admin login, run:
+
+```bash
+DATABASE_URL=sqlite:///./streamlit_demo.db \
+python -m backend.scripts.configure_admin --email you@example.com
+```
+
+The command prompts for the password without putting it in shell history,
+stores only a PBKDF2 hash in the database, and removes obsolete local bootstrap
+credentials after verification.
 
 ## Sample Data
 
-To populate the database with sample products, customers, orders, and
-inventory (from a Kaggle e-commerce dataset), see
-`backend/scripts/load_kaggle_data.py`.
+To populate a new local database with deterministic demo products, customers,
+orders, and inventory, run:
+
+```bash
+python -m backend.scripts.load_kaggle_data
+```
+
+The loader is idempotent: it will not overwrite an existing database. Connect
+a PostgreSQL/Neon database by setting `DATABASE_URL` before running it.
 
 ## API Overview
 
@@ -133,7 +194,7 @@ All endpoints (other than `/health`, `/info`, and `/api/auth/login`) require a
 
 | Area | Base path |
 |---|---|
-| Auth | `POST /api/auth/login` |
+| Auth | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password` |
 | Metrics & Workflow | `GET /api/metrics`, `POST /api/workflow/trigger` |
 | Recommendations | `GET /api/recommendations`, `POST /api/approve/{id}`, `POST /api/reject/{id}` |
 | Products | `/api/products` (CRUD, `/search`, `/category`, `/low-stock`, `/import`) |
@@ -154,4 +215,7 @@ cd frontend
 npm run type-check
 npm run lint
 npm run build
+
+# From the repository root: run API integration tests
+pytest
 ```

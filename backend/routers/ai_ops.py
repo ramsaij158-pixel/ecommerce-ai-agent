@@ -3,10 +3,12 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.database.connection import get_db
-from backend.database.models import Recommendation
+from backend.database.models import Inventory, Order, Recommendation
+from backend.llm.client import groq_client
 from backend.routers.auth import get_current_user
 from backend.services.agent_data_service import build_top_product_agent_input
 from backend.workflows.langgraph_workflow import (
@@ -19,6 +21,10 @@ router = APIRouter(prefix="/api/ai", tags=["ai-ops"], dependencies=[Depends(get_
 demand_agent = DemandForecastAgent()
 inventory_agent = InventoryOptimizationAgent()
 pricing_agent = PricingOptimizationAgent()
+
+
+class AssistantRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=1_000)
 
 
 def _get_agent_input(db: Session) -> dict:
@@ -44,6 +50,47 @@ async def run_inventory_optimization(db: Session = Depends(get_db)):
 async def run_pricing_optimization(db: Session = Depends(get_db)):
     agent_input = _get_agent_input(db)
     return await run_in_threadpool(pricing_agent.execute, agent_input)
+
+
+def _fallback_assistant_answer(db: Session) -> str:
+    orders = db.query(Order).all()
+    inventory = db.query(Inventory).all()
+    total_sales = sum(order.total_amount or 0 for order in orders)
+    low_stock = [item for item in inventory if item.quantity_on_hand < item.reorder_point]
+    agent_input = build_top_product_agent_input(db)
+
+    if not orders:
+        return "There are no orders yet. Add demo data or create an order to unlock sales and demand insights."
+
+    top_product = agent_input["top_product_name"] if agent_input else "the current best-selling product"
+    stock_note = (
+        f"{len(low_stock)} item(s) are below their reorder point; review Inventory and reorder them."
+        if low_stock else "No inventory items are currently below their reorder point."
+    )
+    return (
+        f"Operations snapshot: {len(orders)} order(s) generated ${total_sales:,.2f} in sales. "
+        f"{top_product} is the strongest product by units sold. {stock_note}"
+    )
+
+
+@router.post("/assistant")
+async def ask_assistant(payload: AssistantRequest, db: Session = Depends(get_db)):
+    """Answer an operational question with Groq when configured, otherwise use live rule-based insight."""
+    fallback = _fallback_assistant_answer(db)
+    try:
+        answer = await run_in_threadpool(
+            groq_client.complete_text,
+            [
+                {"role": "system", "content": "You are a concise e-commerce operations assistant. Give practical, data-grounded advice."},
+                {"role": "user", "content": f"Question: {payload.question}\n\nLive operations context: {fallback}"},
+            ],
+        )
+        source = "groq"
+    except Exception as exc:
+        logger.info("Assistant LLM call unavailable; returning local insight: %s", exc)
+        answer = fallback
+        source = "local"
+    return {"answer": answer, "source": source}
 
 
 @router.get("/performance")

@@ -37,15 +37,17 @@ Open the Neon dashboard for this project and copy:
 
 ## 1. Commit and push the prepared files
 
-Review the changes, then commit and push them to the `main` branch of
-`https://github.com/mohdgoush/ecommerce-ai-agent`.
+The deployment-ready branch is published at
+`https://github.com/ramsaij158-pixel/ecommerce-ai-agent` because the currently
+authenticated GitHub account cannot write to the original upstream repository.
+For future updates, review, commit, and push to the `deployment` remote:
 
 ```bash
 git status
 git diff --check
 git add .
 git commit -m "feat: prepare complete cloud deployment"
-git push origin main
+git push deployment main
 ```
 
 Before pushing, confirm that this command prints nothing:
@@ -76,7 +78,8 @@ Credentials remain in Neon across restarts and are shared by both dashboards.
 
 The repository includes `render.yaml`. In the Render dashboard:
 
-1. Select **New > Blueprint** and connect the GitHub repository.
+1. Select **New > Blueprint** and connect
+   `ramsaij158-pixel/ecommerce-ai-agent`.
 2. Choose the `main` branch and root `render.yaml`.
 3. Confirm the `ecommerce-ai-api` free web service in Singapore.
 4. Enter these requested environment variables:
@@ -100,7 +103,7 @@ and [Render free-plan limits](https://render.com/docs/free).
 
 ## 4. Deploy Next.js on Vercel
 
-1. Import the same GitHub repository into Vercel.
+1. Import `ramsaij158-pixel/ecommerce-ai-agent` into Vercel.
 2. Set **Root Directory** to `frontend`.
 3. Keep Framework Preset as **Next.js**. `frontend/vercel.json` supplies the
    reproducible install and build commands.
@@ -122,7 +125,7 @@ Official references: [Vercel monorepos](https://vercel.com/docs/monorepos) and
 ## 5. Deploy Streamlit Community Cloud
 
 1. Open [share.streamlit.io](https://share.streamlit.io) and create an app.
-2. Select this repository and `main` branch.
+2. Select `ramsaij158-pixel/ecommerce-ai-agent` and the `main` branch.
 3. Set the entrypoint to `streamlit_app.py`.
 4. In Advanced settings, select Python **3.12**.
 5. Paste the following into **Secrets**, replacing both values:
